@@ -45,20 +45,22 @@
         // points at the actual data files on the server.
         const manifestDirUrl = new URL('./Dashboard/', window.location.href);
         manifest?.files?.forEach((entry) => {
-          // Only POA sensors, PV, and Weather (including Weather/FMI) files are
-          // downloadable through this page. Load, Scripts and any other manifest
-          // entries are still uploaded to the repo by New-DataFileManifest but
-          // are not exposed for download here.
-          if (!['poa sensors', 'pv', 'weather'].includes(entry.type)) return;
+          // Only POA sensors, PV, Weather, and script entries are downloadable.
+          if (!['poa sensors', 'pv', 'weather', 'scripts'].includes(entry.type)) return;
+
+          // Derive the parent folder for script entries (used for ZIP download).
+          const parts = entry.key.split('/');
+          const folder = parts.length > 1 ? parts.slice(0, -1).join('/') : null;
 
           dataFiles[entry.key] = {
             path: new URL(entry.path, manifestDirUrl).href,
             name: entry.name,
             label: entry.label,
             type: entry.type,
+            folder: folder,
             tilt: entry.tilt,
             distance: entry.distance,
-            scenario: entry.scenario,
+            height: entry.height,
             constantTargetW: entry.constant_target_w
           };
         });
@@ -70,14 +72,14 @@
     const getSelectedFilterValues = () => ({
       tilt: document.getElementById('downloadTilt')?.value || '',
       distance: document.getElementById('downloadDistance')?.value || '',
-      scenario: document.getElementById('downloadScenario')?.value || ''
+      height: document.getElementById('downloadHeight')?.value || ''
     });
 
     const fileMatchesFilters = (fileInfo, filters, ignoredField = null) => {
-      // Files without any configuration fields (tilt/distance/scenario), such
-      // as weather data, are not tied to the filter criteria and so are always
-      // available regardless of the selected filters.
-      const hasConfiguration = ['tilt', 'distance', 'scenario'].some(
+      // Files without any configuration fields (tilt/distance/height), such
+      // as weather data or scripts, are not tied to the filter criteria and
+      // so are always available regardless of the selected filters.
+      const hasConfiguration = ['tilt', 'distance', 'height'].some(
         (field) => fileInfo[field] != null && fileInfo[field] !== ''
       );
       if (!hasConfiguration) return true;
@@ -171,11 +173,11 @@
       const selectors = {
         downloadTilt: 'tilt',
         downloadDistance: 'distance',
-        downloadScenario: 'scenario'
+        downloadHeight: 'height'
       };
       const filters = getSelectedFilterValues();
       const entries = Object.values(dataFiles).filter(file =>
-        file.tilt != null || file.distance != null || file.scenario != null
+        file.tilt != null || file.distance != null || file.height != null
       );
 
       Object.entries(selectors).forEach(([id, field]) => {
@@ -449,7 +451,7 @@
       }));
 
       // Header: shared datetime column + each file's data columns. Per the
-      // file-naming convention (variable_tilt_distance_scenario) filter-scoped
+      // file-naming convention (variable_tilt_distance_height) filter-scoped
       // variables are unique, so collisions are not expected; still guard by
       // appending a numeric suffix if one occurs.
       const usedNames = new Set();
@@ -500,11 +502,11 @@
       const toPart = toDate ? formatLocalStamp(toDate) : 'end';
       const tilt = document.getElementById('downloadTilt')?.value || '';
       const distance = document.getElementById('downloadDistance')?.value || '';
-      const scenario = document.getElementById('downloadScenario')?.value || '';
+      const height = document.getElementById('downloadHeight')?.value || '';
       const suffixParts = [];
       if (tilt) suffixParts.push(`tilt${tilt}`);
       if (distance) suffixParts.push(`distance${distance}`);
-      if (scenario) suffixParts.push(scenario);
+      if (height) suffixParts.push(`height${height}`);
       const suffix = suffixParts.length
         ? suffixParts.join('_')
         : `${fileKeys.length}files`;
@@ -515,6 +517,37 @@
       const payload = await buildCombinedCsvPayload(fileKeys, fromDate, toDate);
       const blob = new Blob([payload], { type: 'text/csv;charset=utf-8' });
       downloadBlob(blob, formatCombinedName(fileKeys, fromDate, toDate));
+    };
+
+    // Download all script files belonging to the same subfolder as a ZIP.
+    // The manifest contains one entry per file in the folder; we fetch each
+    // and add it to the ZIP so the entire subfolder (including readmes) is
+    // delivered.
+    const downloadScriptsAsZip = async (fileKeys) => {
+      if (!window.JSZip) throw new Error('ZIP export is unavailable in this browser.');
+      const zip = new JSZip();
+      // Group keys by their parent folder so each folder becomes a ZIP.
+      const byFolder = {};
+      for (const key of fileKeys) {
+        const info = dataFiles[key];
+        if (!info || info.type !== 'scripts') continue;
+        const folder = info.folder || 'scripts';
+        if (!byFolder[folder]) byFolder[folder] = [];
+        byFolder[folder].push(key);
+      }
+      for (const [folder, keys] of Object.entries(byFolder)) {
+        const folderZip = new JSZip();
+        for (const key of keys) {
+          const info = dataFiles[key];
+          const text = await fetchDatasetText(info);
+          folderZip.file(info.name, text);
+        }
+        const content = await folderZip.generateAsync({ type: 'blob' });
+        zip.file(`${folder}.zip`, content);
+      }
+      const blob = await zip.generateAsync({ type: 'blob' });
+      const stamp = new Date().toISOString().slice(0, 10);
+      downloadBlob(blob, `scripts-${stamp}.zip`);
     };
 
     // Append the anchor to the document and revoke the object URL on a
@@ -546,19 +579,31 @@
       const zip = new JSZip();
       const selectedTilt = document.getElementById('downloadTilt')?.value || '';
       const selectedDistance = document.getElementById('downloadDistance')?.value || '';
-      const selectedScenario = document.getElementById('downloadScenario')?.value || '';
+      const selectedHeight = document.getElementById('downloadHeight')?.value || '';
       const fileKeys = getFilteredEntries({
         tilt: selectedTilt,
         distance: selectedDistance,
-        scenario: selectedScenario
+        height: selectedHeight
       }).map(([fileKey]) => fileKey);
-      for (const fileKey of fileKeys) {
+
+      // Separate script entries (ZIP per folder) from data files (CSV each).
+      const scriptKeys = fileKeys.filter((key) => dataFiles[key]?.type === 'scripts');
+      const dataKeys = fileKeys.filter((key) => dataFiles[key]?.type !== 'scripts');
+
+      if (scriptKeys.length > 0) {
+        await downloadScriptsAsZip(scriptKeys);
+      }
+
+      for (const fileKey of dataKeys) {
         const payload = await buildCsvPayload(fileKey, fromDate, toDate);
         zip.file(formatDownloadName(fileKey, fromDate, toDate), payload);
       }
-      const blob = await zip.generateAsync({ type: 'blob' });
-      const stamp = new Date().toISOString().slice(0, 10);
-      downloadBlob(blob, `pv-data-export-${stamp}.zip`);
+
+      if (dataKeys.length > 0) {
+        const blob = await zip.generateAsync({ type: 'blob' });
+        const stamp = new Date().toISOString().slice(0, 10);
+        downloadBlob(blob, `pv-data-export-${stamp}.zip`);
+      }
     };
 
     const updateSelectionStates = () => {
@@ -603,50 +648,50 @@
       const fileKeys = [...selectedInputs].map((input) => input.value);
 
       if (fileKeys.length === 1) {
-        await downloadFile(fileKeys[0], fromDate, toDate);
-        return;
-      }
-
-      // Scripts (free-text notes) stay downloadable but are excluded from the
-      // minute-aligned merge.
-      const mergeableKeys = fileKeys.filter((key) => dataFiles[key]?.type !== 'scripts');
-      const scriptKeys = fileKeys.filter((key) => dataFiles[key]?.type === 'scripts');
-
-      if (mergeableKeys.length >= 2) {
-        await downloadCombined(mergeableKeys, fromDate, toDate);
-        for (const key of scriptKeys) {
+        const key = fileKeys[0];
+        if (dataFiles[key]?.type === 'scripts') {
+          await downloadScriptsAsZip([key]);
+        } else {
           await downloadFile(key, fromDate, toDate);
         }
         return;
       }
 
-      // One data file + scripts, or only scripts: download each individually.
-      for (const key of fileKeys) {
-        await downloadFile(key, fromDate, toDate);
+      // Separate scripts (ZIP per folder) from data files (CSV or combined).
+      const scriptKeys = fileKeys.filter((key) => dataFiles[key]?.type === 'scripts');
+      const dataKeys = fileKeys.filter((key) => dataFiles[key]?.type !== 'scripts');
+
+      if (scriptKeys.length > 0) {
+        await downloadScriptsAsZip(scriptKeys);
+      }
+
+      if (dataKeys.length === 0) return;
+
+      if (dataKeys.length === 1) {
+        await downloadFile(dataKeys[0], fromDate, toDate);
+        return;
+      }
+
+      const mergeableKeys = dataKeys.filter((key) => dataFiles[key]?.type !== 'scripts');
+      if (mergeableKeys.length >= 2) {
+        await downloadCombined(mergeableKeys, fromDate, toDate);
+      } else {
+        for (const key of dataKeys) {
+          await downloadFile(key, fromDate, toDate);
+        }
       }
     };
-
-    document.getElementById('downloadButton').addEventListener('click', async () => {
-      try {
-        document.getElementById('downloadButton').disabled = true;
-        await downloadDataset();
-      } catch (error) {
-        alert(`Download failed: ${error.message}`);
-      } finally {
-        document.getElementById('downloadButton').disabled = false;
-      }
-    });
 
     async function initializeDownloadSection() {
       await loadDataFileManifest();
       populateManifestFilters();
       renderDownloadFileOptions();
-      ['downloadTilt', 'downloadDistance', 'downloadScenario'].forEach(id => {
+      ['downloadTilt', 'downloadDistance', 'downloadHeight'].forEach(id => {
         document.getElementById(id)?.addEventListener('change', updateManifestFiltersAndFiles);
       });
 
       document.getElementById('clearDownloadFilters')?.addEventListener('click', () => {
-        ['downloadTilt', 'downloadDistance', 'downloadScenario'].forEach(id => {
+        ['downloadTilt', 'downloadDistance', 'downloadHeight'].forEach(id => {
           const select = document.getElementById(id);
           if (select) select.value = '';
         });
