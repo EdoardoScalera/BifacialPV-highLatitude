@@ -1,0 +1,40 @@
+{
+    "scenario":  {
+                     "current_target_w":  0,
+                     "ts_local":  "",
+                     "active_scenario":  "",
+                     "source_ts_local":  ""
+                 },
+    "ts_local":  "",
+    "sensors":  {
+                    "ts_local":  "",
+                    "TC4":  0,
+                    "TC1":  0,
+                    "Ge_front":  0,
+                    "TC3":  0,
+                    "TC2":  0,
+                    "Ge_back":  0
+                },
+    "pv":  {
+               "pv1_power_w":  0,
+               "battery_voltage_V":  0,
+               "pv_power_total_w":  0,
+               "pv2_power_w":  0,
+               "source_ts_local":  ""
+           },
+    "load":  {
+                 "load_active_total_w":  0,
+                 "ts_local":  ""
+             },
+    "weather":  {
+                    "ts_local":  "",
+                    "GHI":  0,
+                    "RHI":  0,
+                    "AirTemp":  0,
+                    "WindSpeed":  0,
+                    "WindDirection":  0,
+                    "SnowDepth":  0,
+                    "source_ts_local":  ""
+                },
+    "last_push_ts":  ""
+}
