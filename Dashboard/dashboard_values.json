@@ -1,9 +1,15 @@
 {
     "scenario":  {
-                     "current_target_w":  0,
-                     "ts_local":  "",
-                     "active_scenario":  "",
-                     "source_ts_local":  ""
+                     "battery_gate_open":  false,
+                     "battery_count_low":  0,
+                     "active_scenario":  "all_off",
+                     "battery_control_state":  "HOLD_OFF",
+                     "source_ts_local":  "2026-12-01 15:39:29",
+                     "battery_ma_v":  null,
+                     "battery_trend":  "unknown",
+                     "battery_count_high":  0,
+                     "ts_local":  "2026-12-01 15:39:29",
+                     "current_target_w":  0
                  },
     "weather":  {
                     "ts_local":  "",
@@ -15,26 +21,26 @@
                     "SnowDepth":  0,
                     "source_ts_local":  ""
                 },
-    "ts_local":  "2026-12-01 15:14:50",
+    "ts_local":  "2026-12-01 16:06:52",
     "sensors":  {
-                    "ts_local":  "2026-12-01 15:14:50",
-                    "TC4":  6.44,
-                    "TC1":  6.24,
-                    "Ge_front":  0.28,
-                    "TC3":  6.22,
-                    "TC2":  6.31,
-                    "Ge_back":  0.03
+                    "ts_local":  "2026-12-01 16:06:52",
+                    "TC4":  6.65,
+                    "TC1":  6.44,
+                    "Ge_front":  0.02,
+                    "TC3":  6.43,
+                    "TC2":  6.51,
+                    "Ge_back":  -0.01
                 },
     "pv":  {
                "pv1_power_w":  0,
                "battery_voltage_V":  49.6,
                "pv_power_total_w":  0,
                "pv2_power_w":  0,
-               "source_ts_local":  "2026/12/01 13:14"
+               "source_ts_local":  "2026/12/01 13:27"
            },
     "load":  {
                  "load_active_total_w":  0,
                  "ts_local":  ""
              },
-    "last_push_ts":  "2026-12-01 15:15:00"
+    "last_push_ts":  "2026-12-01 16:07:00"
 }
