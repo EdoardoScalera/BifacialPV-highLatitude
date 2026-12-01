@@ -1,5 +1,5 @@
 ﻿{
-    "generated_at":  "2026-12-01 17:15:00",
+    "generated_at":  "2026-12-01 17:17:15",
     "files":  [
                   {
                       "key":  "POA sensors/poa_tilt36_distance382_height1.txt",
@@ -50,6 +50,28 @@
                       "path":  "../scripts/FMI_api/weather_fmi_readme.md",
                       "name":  "weather_fmi_readme.md",
                       "label":  "weather_fmi_readme.md",
+                      "type":  "scripts",
+                      "tilt":  null,
+                      "distance":  null,
+                      "height":  null,
+                      "constant_target_w":  null
+                  },
+                  {
+                      "key":  "scripts/PVSim/modelPV.py",
+                      "path":  "../scripts/PVSim/modelPV.py",
+                      "name":  "modelPV.py",
+                      "label":  "modelPV.py",
+                      "type":  "scripts",
+                      "tilt":  null,
+                      "distance":  null,
+                      "height":  null,
+                      "constant_target_w":  null
+                  },
+                  {
+                      "key":  "scripts/PVSim/modelPV_readme.md",
+                      "path":  "../scripts/PVSim/modelPV_readme.md",
+                      "name":  "modelPV_readme.md",
+                      "label":  "modelPV_readme.md",
                       "type":  "scripts",
                       "tilt":  null,
                       "distance":  null,
