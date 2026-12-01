@@ -1,0 +1,67 @@
+name: Monthly dataset release
+
+on:
+  schedule:
+    # Runs at 00:05 UTC on the first day of every month.
+    - cron: "5 0 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: monthly-dataset-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set release tag
+        id: tag
+        run: |
+          TAG="v$(TZ=Europe/Helsinki date -d "$(date +%Y-%m-01) - 1 month" +'%Y-%m')"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Create release notes
+        run: |
+          PREV_MONTH=$(TZ=Europe/Helsinki date -d "$(date +%Y-%m-01) - 1 month" +'%B %Y') 
+          cat > RELEASE_NOTES.md <<EOF
+          ## Monthly PV dataset release
+
+          This release contains the validated dataset snapshot for the
+          preceding month.
+
+          - Dataset licence: CC BY 4.0
+          - Source-code licence: MIT
+          EOF
+
+      - name: Package dataset
+        run: |
+          mkdir -p release
+          cp README.md RELEASE_NOTES.md release/
+
+          # Replace this with the command that creates your actual dataset package.
+          # Example:
+          # dataset in the repo, 
+          zip -r "release/dataset_${TAG#v}.zip" "POA sensors" PV Weather Scripts
+          # Create checksums only after the dataset archive exists.
+          sha256sum release/* > release/SHA256SUMS.txt
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.tag }}
+          name: "PV dataset ${{ steps.tag.outputs.tag }}"
+          body_path: RELEASE_NOTES.md
+          files: |
+            release/*
+          draft: false
+          prerelease: false
+          generate_release_notes: false
