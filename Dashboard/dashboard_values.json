@@ -15,26 +15,26 @@
                     "SnowDepth":  0,
                     "source_ts_local":  ""
                 },
-    "ts_local":  "2026-12-01 14:14:57",
+    "ts_local":  "2026-12-01 14:29:51",
     "sensors":  {
-                    "ts_local":  "2026-12-01 14:14:57",
-                    "TC4":  6.11,
-                    "TC1":  5.92,
-                    "Ge_front":  1.84,
-                    "TC3":  5.87,
-                    "TC2":  5.97,
-                    "Ge_back":  0.24
+                    "ts_local":  "2026-12-01 14:29:51",
+                    "TC4":  6.21,
+                    "TC1":  6.03,
+                    "Ge_front":  1.08,
+                    "TC3":  6.01,
+                    "TC2":  6.1,
+                    "Ge_back":  0.15
                 },
     "pv":  {
-               "pv1_power_w":  0,
-               "battery_voltage_V":  49.6,
+               "pv1_power_w":  6.47,
+               "battery_voltage_V":  49.5,
                "pv_power_total_w":  6.47,
-               "pv2_power_w":  6.47,
-               "source_ts_local":  "2026/12/01 12:14"
+               "pv2_power_w":  0,
+               "source_ts_local":  "2026/12/01 12:29"
            },
     "load":  {
                  "load_active_total_w":  0,
                  "ts_local":  ""
              },
-    "last_push_ts":  "2026-12-01 14:15:00"
+    "last_push_ts":  "2026-12-01 14:30:00"
 }
