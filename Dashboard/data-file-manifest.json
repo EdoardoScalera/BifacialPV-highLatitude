@@ -1,0 +1,38 @@
+﻿{
+    "generated_at":  "2026-12-01 11:40:32",
+    "files":  [
+                  {
+                      "key":  "POA sensors/poa_tilt36_distance382_all_on.txt",
+                      "path":  "../POA sensors/poa_tilt36_distance382_all_on.txt",
+                      "name":  "poa_tilt36_distance382_all_on.txt",
+                      "label":  "poa_tilt36_distance382_all_on.txt",
+                      "type":  "poa sensors",
+                      "tilt":  36,
+                      "distance":  382,
+                      "scenario":  "all_on",
+                      "constant_target_w":  null
+                  },
+                  {
+                      "key":  "PV/pv_tilt36_distance382_all_on.txt",
+                      "path":  "../PV/pv_tilt36_distance382_all_on.txt",
+                      "name":  "pv_tilt36_distance382_all_on.txt",
+                      "label":  "pv_tilt36_distance382_all_on.txt",
+                      "type":  "pv",
+                      "tilt":  36,
+                      "distance":  382,
+                      "scenario":  "all_on",
+                      "constant_target_w":  null
+                  },
+                  {
+                      "key":  "Weather/weather.txt",
+                      "path":  "../Weather/weather.txt",
+                      "name":  "weather.txt",
+                      "label":  "weather.txt",
+                      "type":  "weather",
+                      "tilt":  null,
+                      "distance":  null,
+                      "scenario":  null,
+                      "constant_target_w":  null
+                  }
+              ]
+}
