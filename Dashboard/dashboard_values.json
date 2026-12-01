@@ -21,7 +21,7 @@
                     "SnowDepth":  0,
                     "source_ts_local":  ""
                 },
-    "ts_local":  "2026-12-01 16:08:22",
+    "ts_local":  "2026-12-01 16:14:57",
     "sensors":  {
                     "ts_local":  "2026-12-01 16:08:22",
                     "TC4":  6.67,
@@ -40,7 +40,7 @@
            },
     "load":  {
                  "load_active_total_w":  0,
-                 "ts_local":  ""
+                 "ts_local":  "2026-12-01 16:14:57"
              },
-    "last_push_ts":  "2026-12-01 16:14:53"
+    "last_push_ts":  "2026-12-01 16:15:00"
 }
