@@ -1,5 +1,5 @@
 ﻿{
-    "generated_at":  "2026-12-01 16:32:20",
+    "generated_at":  "2026-12-01 16:34:09",
     "files":  [
                   {
                       "key":  "POA sensors/poa_tilt36_distance382_height1.txt",
@@ -8,17 +8,6 @@
                       "label":  "poa_tilt36_distance382_height1.txt",
                       "type":  "poa sensors",
                       "tilt":  36,
-                      "distance":  382,
-                      "height":  1,
-                      "constant_target_w":  null
-                  },
-                  {
-                      "key":  "PV/PV_tilt30_distance382_height1.txt",
-                      "path":  "../PV/PV_tilt30_distance382_height1.txt",
-                      "name":  "PV_tilt30_distance382_height1.txt",
-                      "label":  "PV_tilt30_distance382_height1.txt",
-                      "type":  "pv",
-                      "tilt":  30,
                       "distance":  382,
                       "height":  1,
                       "constant_target_w":  null
