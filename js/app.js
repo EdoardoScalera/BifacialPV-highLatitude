@@ -50,7 +50,7 @@
         const manifestDirUrl = new URL('./Dashboard/', window.location.href);
         manifest?.files?.forEach((entry) => {
           // Only POA sensors, PV, Weather, and script entries are downloadable.
-          if (!['poa sensors', 'pv', 'weather', 'scripts'].includes(entry.type)) return;
+          if (!['data/poa sensors', 'data/pv', 'data/weather', 'scripts'].includes(entry.type)) return;
 
           // Derive the parent folder for script entries (used for ZIP download).
           const parts = entry.key.split('/');
@@ -795,6 +795,8 @@
 
         updateSelectionStates();
       });
+
+      document.getElementById('downloadButton')?.addEventListener('click', downloadDataset);
     }
 
     initializeDownloadSection();
