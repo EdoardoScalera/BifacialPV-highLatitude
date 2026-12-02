@@ -13,6 +13,12 @@ authors:
   - given-names: Edoardo
     family-names: Scalera
     orcid: 'https://orcid.org/0009-0007-8759-5666'
+  - given-names: Mika
+    family-names: Järvinen
+    orcid: 'https://orcid.org/0000-0002-4639-6325'
+  - given-names: Andrea
+    family-names: Ferrantelli
+    orcid: 'https://orcid.org/0000-0003-0841-1755'
 repository-code: 'https://github.com/EdoardoScalera/BifacialPV-highLatitude'
 abstract: >-
   A Nordic off-grid bifacial photovoltaic (BPV) open data
@@ -27,4 +33,3 @@ keywords:
   - Photovoltaic
   - High latitude
   - Nordic countries
-

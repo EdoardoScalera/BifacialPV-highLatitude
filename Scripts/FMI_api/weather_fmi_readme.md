@@ -39,7 +39,7 @@ python weather_fmi.py --loop --dashboard /path/to/dashboard_values.json
 
 ## Output
 
-Default output file: `Weather/weather_fmi.txt` (relative to the working directory).
+Default output file: `Weather/weather_fmi.txt` (relative to the working directory). In the logging pipeline it is written to `DATA/Weather/weather_fmi.txt`.
 
 Tab-separated, one header line then data rows:
 
@@ -63,6 +63,7 @@ datetime	ghi	rhi	Tamb	windSpeed	windDir	snowDepth
 - Existing output is appended to; the header is only written when the file is new or empty.
 - Radiation is 1-minute data; weather (wind/temperature) is 10-minute data and is forward-filled onto every radiation row. Snow depth is a single daily value copied to all rows of a chunk.
 - Missing values appear as `Na`.
+- The last retrieved values are persisted to `weather_fmi_state.json` next to the output file (e.g. `DATA/Weather/weather_fmi_state.json`) so gaps can be forward-filled across retrievals and the dashboard is not left at primed zeros on an empty fetch cycle.
 
 ## Command-line arguments
 
