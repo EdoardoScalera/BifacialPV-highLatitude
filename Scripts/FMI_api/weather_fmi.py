@@ -386,6 +386,33 @@ def fmi_datetime_to_dashboard_str(dt_str):
     return s
 
 
+def state_file_for_output(outfile):
+    """Return the persisted state file path next to the output file."""
+    return os.path.join(os.path.dirname(outfile), 'weather_fmi_state.json')
+
+
+def load_last_state(state_path):
+    """Load persisted last-measurement state (variable -> last value)."""
+    try:
+        if os.path.isfile(state_path):
+            with open(state_path, 'r', encoding='utf-8') as f:
+                return json.load(f)
+    except (OSError, json.JSONDecodeError):
+        pass
+    return {}
+
+
+def save_last_state(state_path, state):
+    """Persist last-measurement state across retrievals."""
+    try:
+        os.makedirs(os.path.dirname(state_path), exist_ok=True)
+        with open(state_path, 'w', encoding='utf-8') as f:
+            json.dump(state, f, indent=2)
+    except OSError as e:
+        print(f"[{dt.datetime.now(dt.UTC).isoformat()}] "
+              f"Failed to persist weather state: {e}")
+
+
 def parse_fmi_datetime(s):
     """Parse a datetime string to a UTC-aware datetime.
 
@@ -487,17 +514,19 @@ def merge_results(result1, result2):
     return merged_hdr, merged_data
 
 
-def forward_fill_merge(primary, secondary):
+def forward_fill_merge(primary, secondary, seed_values=None):
     """
     Merge two (header, data_rows) results by forward-filling secondary values
     onto every primary row.
 
     primary:   (hdr1, data1) — fine-grained timestamps (e.g. every minute)
     secondary: (hdr2, data2) — coarse-grained timestamps (e.g. every 10 min)
+    seed_values: optional list of last known secondary values aligned to hdr2,
+        used to forward-fill before any secondary observation is available.
 
     For each primary row, the most recent secondary row with
-    secondary_dt <= primary_dt is used. If none exists yet, empty strings
-    are filled.
+    secondary_dt <= primary_dt is used. Before the first secondary observation,
+    seed_values are used (falling back to 'Na' when never measured).
 
     Returns (hdr1 + hdr2, combined_data_rows).
     """
@@ -514,7 +543,7 @@ def forward_fill_merge(primary, secondary):
     sec_idx = 0
     sec_len = len(data2)
     n_sec_vals = len(hdr2)
-    current_sec_vals = ['Na'] * n_sec_vals
+    current_sec_vals = list(seed_values) if seed_values is not None else ['Na'] * n_sec_vals
 
     for pri_row in data1:
         pri_dt = pri_row[0]
@@ -684,13 +713,21 @@ class FMIRetriever:
         )
 
     def _fetch_once(self):
-        """Single fetch+write cycle (the 'work' of each loop iteration)."""
+        """Single fetch+write cycle (the 'work' of each loop iteration).
+
+        On an empty fetch cycle no new rows are written to the file, but the
+        last known measurements are still pushed to dashboard_values.json so
+        the dashboard is never left at primed zeros.
+        """
         now = dt.datetime.now(dt.UTC)
         start, end = get_last_15min_window(now)
         start_str = start.strftime(DATEFORMAT)
         end_str = end.strftime(DATEFORMAT)
 
         print(f"[{now.isoformat()}] Fetching FMI data {start_str} -> {end_str}")
+
+        state_path = state_file_for_output(self.output_file)
+        state = load_last_state(state_path)
 
         merged_hdr = []
         merged_data = []
@@ -706,8 +743,11 @@ class FMIRetriever:
             parameters=PARAMETERS.get('weather')
         )
         if rad_hdr and rad_data:
+            # Seed the 10-min weather columns with the last persisted values
+            # so gaps are forward-filled instead of written as 'Na'.
+            seed_values = [state.get(col, 'Na') for col in wea_hdr] if wea_hdr else None
             merged_hdr, merged_data = forward_fill_merge(
-                (rad_hdr, rad_data), (wea_hdr, wea_data)
+                (rad_hdr, rad_data), (wea_hdr, wea_data), seed_values=seed_values
             )
         elif not rad_hdr or not rad_data:
             print(f"[{now.isoformat()}] No data for radiation at {self.station}")
@@ -722,7 +762,8 @@ class FMIRetriever:
             self.station, 'weather', start_str, end_str, parameters=PARAMETERS.get('snow')
         )
 
-        snow_depth_val = 'Na'
+        # Fall back to the last persisted snow depth when FMI has no new value.
+        snow_depth_val = state.get('snowDepth', 'Na')
         if snow_hdr and snow_data:
             snow_depth_val = snow_data[0][1]   # single daily value
         else:
@@ -740,9 +781,41 @@ class FMIRetriever:
             write_output(merged_hdr, merged_data, self.output_file,
                          dashboard_path=self.dashboard_path)
             print(f"[{now.isoformat()}] Wrote {len(merged_data)} rows to {self.output_file}")
+
+            # Persist the latest row as the new last-known state.
+            latest_row = merged_data[-1]
+            new_state = {}
+            for i, col in enumerate(merged_hdr):
+                new_state[col] = latest_row[i + 1]  # skip datetime at index 0
+            save_last_state(state_path, new_state)
         else:
             print(f"[{now.isoformat()}] Skipping write — missing data. "
                   f"Retry at next marked time.")
+            # Push the last known measurements to the dashboard so weather
+            # values are not left at primed zeros on an empty fetch cycle.
+            self._push_last_state_to_dashboard(state_path, state)
+
+    def _push_last_state_to_dashboard(self, state_path, state):
+        """Push the last known weather values to dashboard_values.json.
+
+        Used on empty fetch cycles so the dashboard keeps showing the most
+        recent measurement instead of primed zeros / empty timestamps.
+        """
+        if not self.dashboard_path:
+            return
+        section_values = {}
+        for out_col, dash_key in DASHBOARD_WEATHER_MAP.items():
+            if out_col in state:
+                section_values[dash_key] = state[out_col]
+        if not section_values:
+            return
+        section_values['source_ts_local'] = state.get(
+            'source_ts_local', dt.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        )
+        try:
+            update_dashboard_values(self.dashboard_path, 'weather', section_values)
+        except Exception as e:
+            print(f"[{dt.datetime.now(dt.UTC).isoformat()}] Dashboard update failed: {e}")
 
     def _loop(self):
         """
