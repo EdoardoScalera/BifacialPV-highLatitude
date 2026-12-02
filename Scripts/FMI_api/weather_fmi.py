@@ -317,9 +317,16 @@ def update_dashboard_values(dashboard_path, section_name, section_values, lock_t
             try:
                 # OpenOrCreate, ReadWrite, None (no sharing) = exclusive lock
                 lock_stream = open(lock_path, 'a+b')
-                msvcrt.lockf(lock_stream.fileno(), msvcrt.LOCK_EX | msvcrt.LOCK_NB)
+                msvcrt.locking(lock_stream.fileno(), msvcrt.LK_NBLCK, 1)
                 break
-            except (IOError, OSError):
+            except OSError:
+                if lock_stream is not None:
+                    try:
+                        lock_stream.close()
+                    except Exception:
+                        pass
+                    lock_stream = None
+
                 if (dt.datetime.now() - stopwatch).total_seconds() >= lock_timeout:
                     raise TimeoutError(
                         f"Timeout waiting for dashboard file lock: {lock_path}"
@@ -358,7 +365,7 @@ def update_dashboard_values(dashboard_path, section_name, section_values, lock_t
     finally:
         if lock_stream is not None:
             try:
-                msvcrt.lockf(lock_stream.fileno(), msvcrt.LOCK_UN)
+                msvcrt.locking(lock_stream.fileno(), msvcrt.LK_UNLCK, 1)
                 lock_stream.close()
             except Exception:
                 pass
