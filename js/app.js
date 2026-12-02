@@ -170,8 +170,13 @@
           fragment.appendChild(group);
         });
 
-      // --- Scripts parent folder with FMI_api / PVSim subfolders ---
+      // --- Scripts: select whole subfolders (FMI_api / PVSim), not individual files ---
       if (Object.keys(scriptGroups).length > 0) {
+        const previouslySelectedFolders = new Set(
+          [...document.querySelectorAll('input[name="scriptFolder"]:checked')]
+            .map((input) => input.value)
+        );
+
         const scriptsGroup = document.createElement('details');
         scriptsGroup.className = 'file-group';
 
@@ -184,49 +189,19 @@
         Object.entries(scriptGroups)
           .sort(([a], [b]) => a.localeCompare(b))
           .forEach(([sub, items]) => {
-            const subGroup = document.createElement('details');
-            subGroup.className = 'file-group file-subgroup';
-
-            const subSummary = document.createElement('summary');
-            subSummary.textContent = sub;
-
-            const subContent = document.createElement('div');
-            subContent.className = 'file-group-content';
-
-            items.forEach(([key, fileInfo]) => {
-              const label = document.createElement('label');
-              label.className = 'file-option';
-              const displayName = fileInfo.label || key.replace(/^.*[\\/]/, '');
-              const input = document.createElement('input');
-              input.type = 'checkbox';
-              input.name = 'dataFile';
-              input.value = key;
-              input.checked = previouslySelected.has(key);
-              const text = document.createElement('span');
-              text.textContent = displayName;
-              label.appendChild(input);
-              label.appendChild(text);
-              subContent.appendChild(label);
-            });
-
-            // Download this whole script folder (py + md) as one ZIP.
-            const dlBtn = document.createElement('button');
-            dlBtn.type = 'button';
-            dlBtn.className = 'download-folder-zip';
-            dlBtn.textContent = 'Download ZIP';
-            dlBtn.addEventListener('click', async () => {
-              try {
-                await downloadScriptsAsZip(items.map(([k]) => k));
-              } catch (error) {
-                console.error('Folder ZIP download failed:', error);
-              }
-            });
-
-            subContent.appendChild(dlBtn);
-
-            subGroup.appendChild(subSummary);
-            subGroup.appendChild(subContent);
-            scriptsContent.appendChild(subGroup);
+            const folder = items[0][1].folder || `scripts/${sub}`;
+            const label = document.createElement('label');
+            label.className = 'file-option';
+            const input = document.createElement('input');
+            input.type = 'checkbox';
+            input.name = 'scriptFolder';
+            input.value = folder;
+            input.checked = previouslySelectedFolders.has(folder);
+            const text = document.createElement('span');
+            text.textContent = sub;
+            label.appendChild(input);
+            label.appendChild(text);
+            scriptsContent.appendChild(label);
           });
 
         scriptsGroup.appendChild(scriptsSummary);
@@ -726,13 +701,31 @@
     };
 
     const downloadDataset = async () => {
-      const selectedInputs = document.querySelectorAll('input[name="dataFile"]:checked');
       const exportAll = document.querySelector('input[name="dataFile"][value="ALL"]:checked');
       if (exportAll) {
         await downloadAllAsZip();
         return;
       }
-      if (!selectedInputs.length) throw new Error('Select at least one dataset file.');
+
+      const selectedInputs = document.querySelectorAll('input[name="dataFile"]:checked');
+      const selectedFolders = [...document.querySelectorAll('input[name="scriptFolder"]:checked')]
+        .map((input) => input.value);
+
+      if (!selectedInputs.length && !selectedFolders.length) {
+        throw new Error('Select at least one dataset file or script folder.');
+      }
+
+      // Download each selected script folder as one ZIP (includes py + md).
+      for (const folder of selectedFolders) {
+        const folderKeys = Object.entries(dataFiles)
+          .filter(([, info]) => info.type === 'scripts' && info.folder === folder)
+          .map(([key]) => key);
+        if (folderKeys.length > 0) {
+          await downloadScriptsAsZip(folderKeys);
+        }
+      }
+
+      if (!selectedInputs.length) return;
       const { fromDate, toDate } = getDateRange();
       const fileKeys = [...selectedInputs].map((input) => input.value);
 
