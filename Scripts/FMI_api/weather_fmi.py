@@ -386,6 +386,28 @@ def fmi_datetime_to_dashboard_str(dt_str):
     return s
 
 
+def dashboard_value(val):
+    """Coerce a raw FMI value to a dashboard-friendly number.
+
+    Missing / invalid values ('Na', None, '', 'nan') become 0 so the UI,
+    which primes dashboard_values.json with numeric zeros, never shows a
+    stale string. Numeric strings are returned as int when whole-valued
+    (to match the default 0 style) and as float otherwise.
+    """
+    if val is None:
+        return 0
+    s = str(val).strip()
+    if s == '' or s == 'Na' or s.lower() == 'nan':
+        return 0
+    try:
+        f = float(s)
+    except (ValueError, TypeError):
+        return 0
+    if f.is_integer():
+        return int(f)
+    return f
+
+
 def state_file_for_output(outfile):
     """Return the persisted state file path next to the output file."""
     return os.path.join(os.path.dirname(outfile), 'weather_fmi_state.json')
@@ -476,7 +498,7 @@ def write_output(all_hdr, all_data_rows, outfile, dashboard_path=None):
         section_values = {}
         for out_col, dash_key in DASHBOARD_WEATHER_MAP.items():
             if out_col in col_map:
-                section_values[dash_key] = col_map[out_col]
+                section_values[dash_key] = dashboard_value(col_map[out_col])
 
         section_values['source_ts_local'] = fmi_datetime_to_dashboard_str(dt_str)
 
@@ -800,15 +822,27 @@ class FMIRetriever:
 
         Used on empty fetch cycles so the dashboard keeps showing the most
         recent measurement instead of primed zeros / empty timestamps.
+
+        `state` is keyed by raw FMI column names (obs-obs-1-1-*); translate
+        them to the short output names used by DASHBOARD_WEATHER_MAP before
+        pushing. On a first/empty run (no usable state) seed the dashboard
+        with defaults so it is touched and the UI does not stay on primed
+        zeros with an empty timestamp.
         """
         if not self.dashboard_path:
             return
         section_values = {}
-        for out_col, dash_key in DASHBOARD_WEATHER_MAP.items():
-            if out_col in state:
-                section_values[dash_key] = state[out_col]
+        for raw_col, val in state.items():
+            out_col = VARNAME_RENAMES.get(raw_col, raw_col)
+            dash_key = DASHBOARD_WEATHER_MAP.get(out_col)
+            if dash_key is None:
+                continue
+            section_values[dash_key] = dashboard_value(val)
+        # Seed defaults on a first/empty run so the dashboard is touched even
+        # when FMI has no measurement yet.
         if not section_values:
-            return
+            for dash_key in DASHBOARD_WEATHER_MAP.values():
+                section_values[dash_key] = 0
         section_values['source_ts_local'] = state.get(
             'source_ts_local', dt.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
         )

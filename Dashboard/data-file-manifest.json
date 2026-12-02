@@ -1,5 +1,5 @@
 ﻿{
-    "generated_at":  "2026-12-02 11:00:00",
+    "generated_at":  "2026-12-02 11:39:09",
     "files":  [
                   {
                       "key":  "DATA/POA sensors/poa_tilt36_distance382_height1.txt",
@@ -46,8 +46,8 @@
                       "constant_target_w":  null
                   },
                   {
-                      "key":  "scripts/FMI_api/weather_fmi.py",
-                      "path":  "../scripts/FMI_api/weather_fmi.py",
+                      "key":  "Scripts/FMI_api/weather_fmi.py",
+                      "path":  "../Scripts/FMI_api/weather_fmi.py",
                       "name":  "weather_fmi.py",
                       "label":  "weather_fmi.py",
                       "type":  "scripts",
@@ -57,8 +57,8 @@
                       "constant_target_w":  null
                   },
                   {
-                      "key":  "scripts/FMI_api/weather_fmi_readme.md",
-                      "path":  "../scripts/FMI_api/weather_fmi_readme.md",
+                      "key":  "Scripts/FMI_api/weather_fmi_readme.md",
+                      "path":  "../Scripts/FMI_api/weather_fmi_readme.md",
                       "name":  "weather_fmi_readme.md",
                       "label":  "weather_fmi_readme.md",
                       "type":  "scripts",
@@ -68,8 +68,8 @@
                       "constant_target_w":  null
                   },
                   {
-                      "key":  "scripts/PVSim/modelPV.py",
-                      "path":  "../scripts/PVSim/modelPV.py",
+                      "key":  "Scripts/PVSim/modelPV.py",
+                      "path":  "../Scripts/PVSim/modelPV.py",
                       "name":  "modelPV.py",
                       "label":  "modelPV.py",
                       "type":  "scripts",
@@ -79,8 +79,8 @@
                       "constant_target_w":  null
                   },
                   {
-                      "key":  "scripts/PVSim/modelPV_readme.md",
-                      "path":  "../scripts/PVSim/modelPV_readme.md",
+                      "key":  "Scripts/PVSim/modelPV_readme.md",
+                      "path":  "../Scripts/PVSim/modelPV_readme.md",
                       "name":  "modelPV_readme.md",
                       "label":  "modelPV_readme.md",
                       "type":  "scripts",
