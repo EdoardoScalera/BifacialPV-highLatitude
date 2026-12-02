@@ -31,28 +31,37 @@ jobs:
 
       - name: Create release notes
         run: |
-          PREV_MONTH=$(TZ=Europe/Helsinki date -d "$(date +%Y-%m-01) - 1 month" +'%B %Y') 
-          cat > RELEASE_NOTES.md <<EOF
-          ## Monthly PV dataset release
+          PREV_MONTH=$(TZ=Europe/Helsinki date -d "$(date +%Y-%m-01) - 1 month" +'%B %Y')
 
-          This release contains the validated dataset snapshot for the
-          preceding month.
+          cat > RELEASE_NOTES.md <<EOF
+          ## Monthly PV dataset release — ${PREV_MONTH}
+
+          This release contains the validated dataset snapshot for the preceding month.
 
           - Dataset licence: CC BY 4.0
           - Source-code licence: MIT
           EOF
 
       - name: Package dataset
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
         run: |
-          mkdir -p release
-          cp README.md RELEASE_NOTES.md release/
+          set -euo pipefail
 
-          # Replace this with the command that creates your actual dataset package.
-          # Example:
-          # dataset in the repo, 
-          zip -r "release/dataset_${TAG#v}.zip" "POA sensors" PV Weather Scripts
+          mkdir -p release
+
+          # Create the dataset archive containing DATA (all subfolders/files),
+          # Scripts (all subfolders/files), and README.md.
+          zip -r "release/dataset_${TAG#v}.zip" \
+            DATA \
+            Scripts \
+            README.md
+
           # Create checksums only after the dataset archive exists.
-          sha256sum release/* > release/SHA256SUMS.txt
+          sha256sum "release/dataset_${TAG#v}.zip" > "release/SHA256SUMS.txt"
+
+          # Copy the release notes into the release folder.
+          cp RELEASE_NOTES.md release/
 
       - name: Create GitHub release
         uses: softprops/action-gh-release@v2
@@ -62,6 +71,9 @@ jobs:
           body_path: RELEASE_NOTES.md
           files: |
             release/*
+            CITATION.cff
+            LICENSE
+            LICENSE-MIT
           draft: false
           prerelease: false
           generate_release_notes: false
