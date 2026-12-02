@@ -785,11 +785,21 @@
         document.querySelectorAll('input[name="dataFile"]:checked').forEach((input) => {
           input.checked = false;
         });
+        document.querySelectorAll('input[name="scriptFolder"]:checked').forEach((input) => {
+          input.checked = false;
+        });
 
         updateSelectionStates();
       });
 
-      document.getElementById('downloadButton')?.addEventListener('click', downloadDataset);
+      document.getElementById('downloadButton')?.addEventListener('click', async () => {
+        try {
+          await downloadDataset();
+        } catch (error) {
+          console.error('Download failed:', error);
+          alert('Download failed: ' + error.message);
+        }
+      });
     }
 
     initializeDownloadSection();
