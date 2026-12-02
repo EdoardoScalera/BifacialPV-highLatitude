@@ -110,25 +110,34 @@
       );
 
       const filteredEntries = getFilteredEntries();
-      const groupedEntries = filteredEntries.reduce((groups, [key, fileInfo]) => {
-        // Scripts are exposed as separate folders (FMI_api, PVSim) so the user
-        // can download a whole folder (py + md) as one ZIP. Data files keep the
-        // original grouping by their top-level path segment (e.g. "DATA").
-        let groupName;
-        if (fileInfo.type === 'scripts' && fileInfo.folder) {
-          groupName = fileInfo.folder.split('/').pop() || 'scripts';
-        } else {
-          groupName = key.split('/')[0] || 'Repository';
-        }
-        if (!groups[groupName]) groups[groupName] = [];
-        groups[groupName].push([key, fileInfo]);
-        return groups;
-      }, {});
+
+      // Split data files (POA sensors / PV / Weather) from scripts.
+      const dataEntries = filteredEntries.filter(([, info]) => info.type !== 'scripts');
+      const scriptEntries = filteredEntries.filter(([, info]) => info.type === 'scripts');
+
+      // Group data files by their DATA subfolder: POA sensors / PV / Weather.
+      // Manifest keys look like "DATA/POA sensors/file.txt" → folder = parts[1].
+      const dataGroups = {};
+      for (const [key, info] of dataEntries) {
+        const parts = key.split('/');
+        const folder = parts.length >= 2 ? parts[1] : (parts[0] || 'Repository');
+        if (!dataGroups[folder]) dataGroups[folder] = [];
+        dataGroups[folder].push([key, info]);
+      }
+
+      // Group scripts under a "Scripts" parent, split by subfolder (FMI_api / PVSim).
+      const scriptGroups = {};
+      for (const [key, info] of scriptEntries) {
+        const sub = info.folder ? info.folder.split('/').pop() : 'scripts';
+        if (!scriptGroups[sub]) scriptGroups[sub] = [];
+        scriptGroups[sub].push([key, info]);
+      }
 
       container.innerHTML = '';
       const fragment = document.createDocumentFragment();
 
-      Object.entries(groupedEntries)
+      // --- Data file folders: POA sensors, PV, Weather ---
+      Object.entries(dataGroups)
         .sort(([a], [b]) => a.localeCompare(b))
         .forEach(([groupName, items]) => {
           const group = document.createElement('details');
@@ -160,6 +169,70 @@
           group.appendChild(content);
           fragment.appendChild(group);
         });
+
+      // --- Scripts parent folder with FMI_api / PVSim subfolders ---
+      if (Object.keys(scriptGroups).length > 0) {
+        const scriptsGroup = document.createElement('details');
+        scriptsGroup.className = 'file-group';
+
+        const scriptsSummary = document.createElement('summary');
+        scriptsSummary.textContent = 'Scripts';
+
+        const scriptsContent = document.createElement('div');
+        scriptsContent.className = 'file-group-content';
+
+        Object.entries(scriptGroups)
+          .sort(([a], [b]) => a.localeCompare(b))
+          .forEach(([sub, items]) => {
+            const subGroup = document.createElement('details');
+            subGroup.className = 'file-group file-subgroup';
+
+            const subSummary = document.createElement('summary');
+            subSummary.textContent = sub;
+
+            const subContent = document.createElement('div');
+            subContent.className = 'file-group-content';
+
+            items.forEach(([key, fileInfo]) => {
+              const label = document.createElement('label');
+              label.className = 'file-option';
+              const displayName = fileInfo.label || key.replace(/^.*[\\/]/, '');
+              const input = document.createElement('input');
+              input.type = 'checkbox';
+              input.name = 'dataFile';
+              input.value = key;
+              input.checked = previouslySelected.has(key);
+              const text = document.createElement('span');
+              text.textContent = displayName;
+              label.appendChild(input);
+              label.appendChild(text);
+              subContent.appendChild(label);
+            });
+
+            // Download this whole script folder (py + md) as one ZIP.
+            const dlBtn = document.createElement('button');
+            dlBtn.type = 'button';
+            dlBtn.className = 'download-folder-zip';
+            dlBtn.textContent = 'Download ZIP';
+            dlBtn.addEventListener('click', async () => {
+              try {
+                await downloadScriptsAsZip(items.map(([k]) => k));
+              } catch (error) {
+                console.error('Folder ZIP download failed:', error);
+              }
+            });
+
+            subContent.appendChild(dlBtn);
+
+            subGroup.appendChild(subSummary);
+            subGroup.appendChild(subContent);
+            scriptsContent.appendChild(subGroup);
+          });
+
+        scriptsGroup.appendChild(scriptsSummary);
+        scriptsGroup.appendChild(scriptsContent);
+        fragment.appendChild(scriptsGroup);
+      }
 
       const allLabel = document.createElement('label');
       allLabel.className = 'file-option download-all-option';
