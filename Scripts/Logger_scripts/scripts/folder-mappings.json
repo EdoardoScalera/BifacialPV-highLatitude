@@ -1,0 +1,33 @@
+{
+  "RepoDir": "path\\BifacialPV-highLatitude",
+  "Branch": "main",
+  "LogFile": "path\\DATA\\Scripts\\GUI\\scripts\\upload_to_repo.log",
+  "CommitName": "placeholder",
+  "CommitEmail": "placeholder@example.com",
+  "FolderMappings": [
+    {
+      "Source": "path\\DATA\\POA_sensors",
+      "Target": "DATA/POA sensors"
+    },
+    {
+      "Source": "path\\DATA\\PV",
+      "Target": "DATA/PV"
+    },
+    {
+      "Source": "path\\DATA\\Weather",
+      "Target": "DATA/Weather"
+    },
+    {
+      "Source": "path\\DATA\\Dashboard",
+      "Target": "Dashboard"
+    }, 
+    {
+      "Source": "path\\DATA\\Scripts\\FMI_api",
+      "Target": "Scripts/FMI_api"
+    },
+    {
+      "Source": "path\\DATA\\Scripts\\PVSim",
+      "Target": "Scripts/PVSim"
+    }
+  ]
+}

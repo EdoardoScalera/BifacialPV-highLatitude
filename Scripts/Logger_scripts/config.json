@@ -1,0 +1,41 @@
+{
+  "data_dir": "path/DATA",
+  "paths": {
+    "scripts_dir": "path/DATA/Scripts/GUI/scripts",
+    "load_logger": "load_logger.ps1",
+    "pv_logger": "pv_logger.ps1",
+    "load_scenario": "load_control.ps1",
+    "load_scenario_config": "load_control.json",
+    "upload_github": "upload_to_repo.ps1",
+    "labview_logger": "labview_logger.ps1",  
+    "scenario_request": "scenario_request.json",
+    "scenario_status": "scenario_status.json",
+    "weather_format": "weather_format.py",
+    "fmi_api": "path/DATA/Scripts/FMI_api/weather_fmi.py",
+    "modelpv": "path/DATA/Scripts/PVSim/modelPV.py"
+  },
+  "dashboard_url": "https://placeholder.github.io/BifacialPV-highLatitude",
+  "dashboard_values_file": "path/DATA/Dashboard/dashboard_values.json",
+  "log_dirs": {
+    "load": "path/DATA/Load",
+    "pv":  "path/DATA/PV",
+    "irradiance": "path/DATA/POA_sensors",
+    "weather": "path/DATA/Weather"
+  },
+  "defaults": {
+    "tilt_deg": 36,
+    "distance_cm": 382,
+    "height_m": 1,
+    "scenario": "all_on"
+  },
+  "scheduling": {
+    "start_enabled": false,
+    "start_datetime": null,
+    "stop_enabled": false,
+    "stop_datetime": null
+  },
+  "labview": {
+    "labview_path": "C:/Program Files/National Instruments/LabVIEW 2021/LabVIEW.exe",
+    "vi_path": "path/DATA/Scripts/GUI/scripts/labview_logger/I/poa_logger/ghi_tc_poa_logger.vi"
+  }
+}
