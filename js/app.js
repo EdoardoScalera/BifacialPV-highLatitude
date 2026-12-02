@@ -39,7 +39,11 @@
       try {
         const response = await fetch('./Dashboard/data-file-manifest.json', { cache: 'no-store' });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const manifest = await response.json();
+        // Strip a leading UTF-8 BOM before parsing: PowerShell-written
+        // manifests carry one, which would otherwise make JSON.parse throw
+        // and leave the download section empty.
+        const manifestText = await response.text();
+        const manifest = JSON.parse(manifestText.replace(/^\uFEFF/, ''));
         // Manifest paths (e.g. "../Load/load.txt") are relative to the Dashboard
         // folder that holds the manifest; resolve them against it so fetch()
         // points at the actual data files on the server.
@@ -107,7 +111,15 @@
 
       const filteredEntries = getFilteredEntries();
       const groupedEntries = filteredEntries.reduce((groups, [key, fileInfo]) => {
-        const groupName = key.split('/')[0] || 'Repository';
+        // Scripts are exposed as separate folders (FMI_api, PVSim) so the user
+        // can download a whole folder (py + md) as one ZIP. Data files keep the
+        // original grouping by their top-level path segment (e.g. "DATA").
+        let groupName;
+        if (fileInfo.type === 'scripts' && fileInfo.folder) {
+          groupName = fileInfo.folder.split('/').pop() || 'scripts';
+        } else {
+          groupName = key.split('/')[0] || 'Repository';
+        }
         if (!groups[groupName]) groups[groupName] = [];
         groups[groupName].push([key, fileInfo]);
         return groups;
@@ -522,7 +534,9 @@
     // Download all script files belonging to the same subfolder as a ZIP.
     // The manifest contains one entry per file in the folder; we fetch each
     // and add it to the ZIP so the entire subfolder (including readmes) is
-    // delivered.
+    // delivered. Files are placed under a top-level folder named after the
+    // script folder (e.g. FMI_api/weather_fmi.py) so extracting the ZIP
+    // yields the complete folder with its py + md files.
     const downloadScriptsAsZip = async (fileKeys) => {
       if (!window.JSZip) throw new Error('ZIP export is unavailable in this browser.');
       const zip = new JSZip();
@@ -536,18 +550,20 @@
         byFolder[folder].push(key);
       }
       for (const [folder, keys] of Object.entries(byFolder)) {
-        const folderZip = new JSZip();
+        const folderName = folder.split('/').pop() || 'scripts';
         for (const key of keys) {
           const info = dataFiles[key];
           const text = await fetchDatasetText(info);
-          folderZip.file(info.name, text);
+          zip.file(`${folderName}/${info.name}`, text);
         }
-        const content = await folderZip.generateAsync({ type: 'blob' });
-        zip.file(`${folder}.zip`, content);
       }
       const blob = await zip.generateAsync({ type: 'blob' });
       const stamp = new Date().toISOString().slice(0, 10);
-      downloadBlob(blob, `scripts-${stamp}.zip`);
+      const folderNames = Object.keys(byFolder).map((f) => f.split('/').pop() || f);
+      const name = folderNames.length === 1
+        ? `${folderNames[0]}-${stamp}.zip`
+        : `scripts-${stamp}.zip`;
+      downloadBlob(blob, name);
     };
 
     // Append the anchor to the document and revoke the object URL on a
