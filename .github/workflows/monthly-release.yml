@@ -115,8 +115,8 @@ jobs:
             out=$(mktemp)
             code=$(curl -sS -o "$out" -w '%{http_code}' -H "$AUTH" "$@")
             if [ "$code" -ge 400 ]; then
-              echo "::error::HTTP $code from: ${*: -1}"
-              cat "$out"; echo
+              echo "::error::HTTP $code from: ${*: -1}" >&2
+              cat "$out" >&2; echo >&2
               exit 1
             fi
             cat "$out"
