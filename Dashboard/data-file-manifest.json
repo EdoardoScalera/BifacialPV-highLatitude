@@ -1,5 +1,5 @@
 ﻿{
-    "generated_at":  "2026-12-03 13:38:52",
+    "generated_at":  "2026-12-03 13:39:55",
     "files":  [
                   {
                       "key":  "DATA/POA sensors/poa_tilt36_distance382_height1.txt",
@@ -21,17 +21,6 @@
                       "tilt":  36,
                       "distance":  382,
                       "height":  1,
-                      "constant_target_w":  null
-                  },
-                  {
-                      "key":  "DATA/Weather/tmy_otaniemi_2005_2023.csv",
-                      "path":  "../DATA/Weather/tmy_otaniemi_2005_2023.csv",
-                      "name":  "tmy_otaniemi_2005_2023.csv",
-                      "label":  "tmy_otaniemi_2005_2023.csv",
-                      "type":  "data/weather",
-                      "tilt":  null,
-                      "distance":  null,
-                      "height":  null,
                       "constant_target_w":  null
                   },
                   {
