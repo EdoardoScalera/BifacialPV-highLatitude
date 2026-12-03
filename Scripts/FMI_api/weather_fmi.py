@@ -416,8 +416,15 @@ def dashboard_value(val):
 
 
 def state_file_for_output(outfile):
-    """Return the persisted state file path next to the output file."""
-    return os.path.join(os.path.dirname(outfile), 'weather_fmi_state.json')
+    """Return the persisted state file path in the Dashboard folder.
+
+    Resolved relative to this script's location so it works no matter
+    what the current working directory is (e.g. when launched from
+    path/DATA/Scripts/FMI_api/ while Dashboard lives at path/DATA/).
+    """
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    dashboard_dir = os.path.join(script_dir, '..', '..', 'Dashboard')
+    return os.path.join(dashboard_dir, 'weather_fmi_state.json')
 
 
 def load_last_state(state_path):

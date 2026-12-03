@@ -19,14 +19,12 @@ authors:
   - given-names: Andrea
     family-names: Ferrantelli
     orcid: 'https://orcid.org/0000-0003-0841-1755'
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.24746550
 repository-code: 'https://github.com/EdoardoScalera/BifacialPV-highLatitude'
 abstract: >-
-  A Nordic off-grid bifacial photovoltaic (BPV) open data
-  collection system, located at a high-latitude site (60°N)
-  in Otaniemi, Espoo, Finland. The dataset includes PV data
-  from the charge controller, front and rear plane-of-array
-  irradiance, module temperatures and meteorological
-  variables collected from a local weather station. 
+  A Nordic off-grid bifacial photovoltaic (BPV) open data collection system, located at a high-latitude site (60°N) in Otaniemi, Espoo, Finland. The dataset includes PV data from the charge controller, front and rear plane-of-array irradiance, module temperatures and meteorological variables collected from a local weather station. 
 keywords:
   - Bifacial PV
   - Solar energy

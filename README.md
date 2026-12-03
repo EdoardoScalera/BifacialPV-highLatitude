@@ -43,7 +43,8 @@ BifacialPV-highLatitude/
 │       └── monthly-release.yml    # Monthly release
 ├── Dashboard/                     # Dashboard state & file catalogue
 │   ├── dashboard_values.json      # Latest live snapshot
-│   └── data-file-manifest.json    # Manifest of downloadable data files
+│   ├── data-file-manifest.json    # Manifest of downloadable data files
+│   └── weather_fmi_state.json     # Persisted FMI retrieval state
 ├── DATA/                          # Measured data (1-minute resolution)
 │   ├── PV/
 │   │   └── pv_tilt36_distance382_height1.txt   # Main PV file (charge controller)
@@ -51,8 +52,7 @@ BifacialPV-highLatitude/
 │   │   └── poa_tilt36_distance382_height1.txt  # Front/rear POA irradiance & module temperatures
 │   └── Weather/
 │       ├── weather.txt            # Local Vaisala weather station
-│       ├── weather_fmi.txt        # FMI open-data weather file
-│       └── weather_fmi_state.json # Persisted FMI retrieval state
+│       └── weather_fmi.txt        # FMI open-data weather file
 ├── Scripts/                       # Logging, processing & simulation code
 │   ├── Logger_scripts/
 │   │   ├── config.json            # Pipeline configuration
@@ -175,12 +175,11 @@ See `Scripts/Logger_scripts/config.json` for pipeline paths and defaults.
 If you use this dataset, please cite it using the metadata in `CITATION.cff`:
 
 ```bibtex
-@dataset{scalera_2026_bifacialpv,
-  author       = {Edoardo Scalera},
-  title        = {A Bifacial Photovoltaic generation dataset at a high latitude location},
-  year         = 2026,
-  version      = {1.0},
-  publisher    = {GitHub},
+@misc{scalera2026bifacialpv,
+  author       = {Scalera, Edoardo and Järvinen, Mika and Ferrantelli, Andrea},
+  title        = {{A Bifacial Photovoltaic Generation Dataset at a High-Latitude Location}},
+  year         = {2026},
+  doi          = {10.5281/zenodo.24746550},
   url          = {https://github.com/EdoardoScalera/BifacialPV-highLatitude}
 }
 ```

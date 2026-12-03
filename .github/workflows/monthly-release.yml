@@ -2,9 +2,15 @@ name: Monthly dataset release
 
 on:
   schedule:
-    # Runs at 00:05 UTC on the first day of every month.
+    # 00:05 UTC on the first day of every month -> always publishes to PRODUCTION
     - cron: "5 0 1 * *"
   workflow_dispatch:
+    inputs:
+      target:
+        description: "Zenodo target (manual runs skip the GitHub release)"
+        type: choice
+        options: [sandbox, production]
+        default: sandbox
 
 permissions:
   contents: write
@@ -23,20 +29,24 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Set release tag
-        id: tag
+      - name: Set release tag and month
+        id: meta
         run: |
-          TAG="v$(TZ=Europe/Helsinki date -d "$(date +%Y-%m-01) - 1 month" +'%Y-%m')"
+          set -euo pipefail
+          FIRST="$(TZ=Europe/Helsinki date +%Y-%m-01)"
+          TAG="v$(TZ=Europe/Helsinki date -d "$FIRST - 1 month" +'%Y-%m')"
+          PREV_MONTH="$(TZ=Europe/Helsinki date -d "$FIRST - 1 month" +'%B %Y')"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "prev_month=$PREV_MONTH" >> "$GITHUB_OUTPUT"
 
       - name: Create release notes
+        env:
+          PREV_MONTH: ${{ steps.meta.outputs.prev_month }}
         run: |
-          PREV_MONTH=$(TZ=Europe/Helsinki date -d "$(date +%Y-%m-01) - 1 month" +'%B %Y')
-
           cat > RELEASE_NOTES.md <<EOF
           ## Monthly PV dataset release — ${PREV_MONTH}
 
-          This release contains the validated dataset snapshot for the preceding month.
+          This release contains the validated dataset snapshot for ${PREV_MONTH}.
 
           - Dataset licence: CC BY 4.0
           - Source-code licence: MIT
@@ -44,36 +54,93 @@ jobs:
 
       - name: Package dataset
         env:
-          TAG: ${{ steps.tag.outputs.tag }}
+          TAG: ${{ steps.meta.outputs.tag }}
         run: |
           set -euo pipefail
-
           mkdir -p release
 
-          # Create the dataset archive containing DATA (all subfolders/files),
-          # Scripts (all subfolders/files), and README.md.
-          zip -r "release/dataset_${TAG#v}.zip" \
-            DATA \
-            Scripts \
-            README.md
+          zip -r "release/dataset_${TAG}.zip" DATA Scripts README.md
 
-          # Create checksums only after the dataset archive exists.
-          sha256sum "release/dataset_${TAG#v}.zip" > "release/SHA256SUMS.txt"
+          cp RELEASE_NOTES.md CITATION.cff LICENSE LICENSE-MIT release/
 
-          # Copy the release notes into the release folder.
-          cp RELEASE_NOTES.md release/
+          (cd release && sha256sum "dataset_${TAG}.zip" > SHA256SUMS.txt)
 
       - name: Create GitHub release
+        if: github.event_name == 'schedule'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.tag.outputs.tag }}
-          name: "PV dataset ${{ steps.tag.outputs.tag }}"
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: "PV dataset ${{ steps.meta.outputs.tag }}"
           body_path: RELEASE_NOTES.md
           files: |
-            release/*
-            CITATION.cff
-            LICENSE
-            LICENSE-MIT
+            release/dataset_${{ steps.meta.outputs.tag }}.zip
+            release/SHA256SUMS.txt
+            release/RELEASE_NOTES.md
+            release/CITATION.cff
+            release/LICENSE
+            release/LICENSE-MIT
           draft: false
           prerelease: false
           generate_release_notes: false
+
+      - name: Upload new version to Zenodo
+        env:
+          USE_SANDBOX: ${{ github.event_name == 'workflow_dispatch' && inputs.target == 'sandbox' }}
+          PROD_TOKEN: ${{ secrets.ZENODO_TOKEN }}
+          PROD_ID: ${{ vars.ZENODO_DEPOSITION_ID }}
+          SBX_TOKEN: ${{ secrets.ZENODO_SANDBOX_TOKEN }}
+          SBX_ID: ${{ vars.ZENODO_SANDBOX_DEPOSITION_ID }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+
+          if [ "$USE_SANDBOX" = "true" ]; then
+            ZENODO_API=https://sandbox.zenodo.org/api
+            ZENODO_TOKEN=$SBX_TOKEN
+            ZENODO_DEPOSITION_ID=$SBX_ID
+          else
+            ZENODO_API=https://zenodo.org/api
+            ZENODO_TOKEN=$PROD_TOKEN
+            ZENODO_DEPOSITION_ID=$PROD_ID
+          fi
+          AUTH="Authorization: Bearer ${ZENODO_TOKEN}"
+
+          if [ -z "${ZENODO_TOKEN}" ] || [ -z "${ZENODO_DEPOSITION_ID}" ]; then
+            echo "::error::Missing Zenodo token or deposition ID for this target. Check secret/variable names."
+            exit 1
+          fi
+
+          api() {
+            local out code
+            out=$(mktemp)
+            code=$(curl -sS -o "$out" -w '%{http_code}' -H "$AUTH" "$@")
+            if [ "$code" -ge 400 ]; then
+              echo "::error::HTTP $code from: ${*: -1}"
+              cat "$out"; echo
+              exit 1
+            fi
+            cat "$out"
+          }
+
+          echo "API=$ZENODO_API  ID=${ZENODO_DEPOSITION_ID}  token_len=${#ZENODO_TOKEN}"
+
+          DRAFT_URL=$(api -X POST "${ZENODO_API}/deposit/depositions/${ZENODO_DEPOSITION_ID}/actions/newversion" | jq -r '.links.latest_draft')
+          DRAFT=$(api "$DRAFT_URL")
+          DEP_ID=$(echo "$DRAFT" | jq -r '.id')
+          BUCKET=$(echo "$DRAFT" | jq -r '.links.bucket')
+
+          for FURL in $(echo "$DRAFT" | jq -r '.files[].links.self'); do
+            api -X DELETE "$FURL" >/dev/null
+          done
+
+          for F in "dataset_${TAG}.zip" RELEASE_NOTES.md CITATION.cff LICENSE LICENSE-MIT; do
+            api --upload-file "release/${F}" "${BUCKET}/${F}" >/dev/null
+          done
+
+          TODAY=$(date -u +%Y-%m-%d)
+          echo "$DRAFT" | jq --arg v "${TAG#v}" --arg d "$TODAY" \
+            '{metadata: (.metadata | .version=$v | .publication_date=$d)}' > meta.json
+          api -X PUT -H "Content-Type: application/json" \
+            --data @meta.json "${ZENODO_API}/deposit/depositions/${DEP_ID}" >/dev/null
+
+          api -X POST "${ZENODO_API}/deposit/depositions/${DEP_ID}/actions/publish" >/dev/null
