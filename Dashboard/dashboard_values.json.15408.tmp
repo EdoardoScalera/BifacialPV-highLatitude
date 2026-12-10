@@ -1,0 +1,46 @@
+{
+    "scenario":  {
+                     "battery_gate_open":  false,
+                     "battery_count_low":  0,
+                     "active_scenario":  "all_off",
+                     "battery_control_state":  "HOLD_OFF",
+                     "source_ts_local":  "2026-12-01 16:15:13",
+                     "battery_ma_v":  null,
+                     "battery_trend":  "unknown",
+                     "battery_count_high":  0,
+                     "ts_local":  "2026-12-01 16:15:13",
+                     "current_target_w":  0
+                 },
+    "sensors":  {
+                    "ts_local":  "2026-12-10 03:30:00",
+                    "TC4":  -1.9,
+                    "TC1":  -2.1,
+                    "Ge_front":  0,
+                    "TC3":  -2.16,
+                    "TC2":  -2.11,
+                    "Ge_back":  -0.01
+                },
+    "pv":  {
+               "pv1_power_w":  0,
+               "battery_voltage_V":  50,
+               "pv_power_total_w":  0,
+               "pv2_power_w":  0,
+               "source_ts_local":  "2026/12/10 01:29"
+           },
+    "load":  {
+                 "load_active_total_w":  0,
+                 "ts_local":  "2026-12-01 16:14:57"
+             },
+    "weather":  {
+                    "ts_local":  "",
+                    "GHI":  -1.3,
+                    "RHI":  -7.1,
+                    "AirTemp":  -4.9,
+                    "WindSpeed":  2.1,
+                    "WindDirection":  118,
+                    "SnowDepth":  0,
+                    "source_ts_local":  "2026-12-10 01:26:00"
+                },
+    "last_push_ts":  "",
+    "ts_local":  "2026-12-10 03:30:00"
+}
