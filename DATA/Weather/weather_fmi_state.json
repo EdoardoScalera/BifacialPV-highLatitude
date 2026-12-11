@@ -1,8 +1,8 @@
 {
-  "obs-obs-1-1-GLOB_1MIN": "-0.5",
-  "obs-obs-1-1-REFL_1MIN": "-4.9",
+  "obs-obs-1-1-GLOB_1MIN": "-0.6",
+  "obs-obs-1-1-REFL_1MIN": "-5.2",
   "obs-obs-1-1-t2m": "-2.8",
   "obs-obs-1-1-ws_10min": "6.2",
-  "obs-obs-1-1-wd_10min": "52.0",
+  "obs-obs-1-1-wd_10min": "49.0",
   "snowDepth": "9.0"
 }
