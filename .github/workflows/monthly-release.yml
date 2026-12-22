@@ -38,6 +38,7 @@ jobs:
           PREV_MONTH="$(TZ=Europe/Helsinki date -d "$FIRST - 1 month" +'%B %Y')"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "prev_month=$PREV_MONTH" >> "$GITHUB_OUTPUT"
+          echo "zip=BifacialPV-highLatitude_${TAG}.zip" >> "$GITHUB_OUTPUT"
 
       - name: Create release notes
         env:
@@ -54,16 +55,16 @@ jobs:
 
       - name: Package dataset
         env:
-          TAG: ${{ steps.meta.outputs.tag }}
+          ZIP: ${{ steps.meta.outputs.zip }}
         run: |
           set -euo pipefail
           mkdir -p release
 
-          zip -r "release/dataset_${TAG}.zip" DATA Scripts README.md
+          zip -r "release/${ZIP}" \
+            DATA Scripts README.md RELEASE_NOTES.md CITATION.cff LICENSE LICENSE-MIT \
+            -x "*__pycache__*" "*.pyc" "*.DS_Store"
 
-          cp RELEASE_NOTES.md CITATION.cff LICENSE LICENSE-MIT release/
-
-          (cd release && sha256sum "dataset_${TAG}.zip" > SHA256SUMS.txt)
+          (cd release && sha256sum "${ZIP}" > SHA256SUMS.txt)
 
       - name: Create GitHub release
         if: github.event_name == 'schedule'
@@ -73,12 +74,8 @@ jobs:
           name: "PV dataset ${{ steps.meta.outputs.tag }}"
           body_path: RELEASE_NOTES.md
           files: |
-            release/dataset_${{ steps.meta.outputs.tag }}.zip
+            release/${{ steps.meta.outputs.zip }}
             release/SHA256SUMS.txt
-            release/RELEASE_NOTES.md
-            release/CITATION.cff
-            release/LICENSE
-            release/LICENSE-MIT
           draft: false
           prerelease: false
           generate_release_notes: false
@@ -91,6 +88,7 @@ jobs:
           SBX_TOKEN: ${{ secrets.ZENODO_SANDBOX_TOKEN }}
           SBX_ID: ${{ vars.ZENODO_SANDBOX_DEPOSITION_ID }}
           TAG: ${{ steps.meta.outputs.tag }}
+          ZIP: ${{ steps.meta.outputs.zip }}
         run: |
           set -euo pipefail
 
@@ -124,7 +122,15 @@ jobs:
 
           echo "API=$ZENODO_API  ID=${ZENODO_DEPOSITION_ID}  token_len=${#ZENODO_TOKEN}"
 
-          DRAFT_URL=$(api -X POST "${ZENODO_API}/deposit/depositions/${ZENODO_DEPOSITION_ID}/actions/newversion" | jq -r '.links.latest_draft')
+          # Resolve the latest published version; fall back to the configured ID
+          LATEST=$(api -L "${ZENODO_API}/records/${ZENODO_DEPOSITION_ID}/versions/latest" 2>/dev/null | jq -r '.id // empty') || LATEST=""
+          if [ -z "$LATEST" ]; then
+            echo "Could not resolve latest version; using configured ID"
+            LATEST="$ZENODO_DEPOSITION_ID"
+          fi
+          echo "Creating new version from record ${LATEST}"
+
+          DRAFT_URL=$(api -X POST "${ZENODO_API}/deposit/depositions/${LATEST}/actions/newversion" | jq -r '.links.latest_draft')
           DRAFT=$(api "$DRAFT_URL")
           DEP_ID=$(echo "$DRAFT" | jq -r '.id')
           BUCKET=$(echo "$DRAFT" | jq -r '.links.bucket')
@@ -133,9 +139,7 @@ jobs:
             api -X DELETE "$FURL" >/dev/null
           done
 
-          for F in "dataset_${TAG}.zip" RELEASE_NOTES.md CITATION.cff LICENSE LICENSE-MIT; do
-            api --upload-file "release/${F}" "${BUCKET}/${F}" >/dev/null
-          done
+          api --upload-file "release/${ZIP}" "${BUCKET}/${ZIP}" >/dev/null
 
           TODAY=$(date -u +%Y-%m-%d)
           echo "$DRAFT" | jq --arg v "${TAG#v}" --arg d "$TODAY" \
