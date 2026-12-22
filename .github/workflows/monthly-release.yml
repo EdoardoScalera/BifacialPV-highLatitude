@@ -58,9 +58,13 @@ jobs:
           ZIP: ${{ steps.meta.outputs.zip }}
         run: |
           set -euo pipefail
+          zip --version | head -n 2
           mkdir -p release
-          zip -r "release/${ZIP}" DATA Scripts README.md RELEASE_NOTES.md CITATION.cff LICENSE LICENSE-MIT -x "*__pycache__*" "*.pyc" "*.DS_Store" "*.lock" "*.log"
-          ls -l release
+          OUT="$(mktemp -d)/${ZIP}"
+          zip -r -q "$OUT" DATA Scripts README.md RELEASE_NOTES.md CITATION.cff LICENSE LICENSE-MIT \
+            -x "*__pycache__*" "*.pyc" "*.DS_Store" "*.lock" "*.log"
+          ls -l "$OUT"
+          mv "$OUT" "release/${ZIP}"
           (cd release && sha256sum "${ZIP}" > SHA256SUMS.txt)
 
       - name: Create GitHub release
