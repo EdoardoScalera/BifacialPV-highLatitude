@@ -55,17 +55,14 @@ jobs:
 
       - name: Package dataset
         env:
-          ZIP: ${{ steps.meta.outputs.zip }}
+          ZIP_NAME: ${{ steps.meta.outputs.zip }}
         run: |
           set -euo pipefail
-          zip --version | head -n 2
           mkdir -p release
-          OUT="$(mktemp -d)/${ZIP}"
-          zip -r -q "$OUT" DATA Scripts README.md RELEASE_NOTES.md CITATION.cff LICENSE LICENSE-MIT \
+          zip -r "release/${ZIP_NAME}" \
+            DATA Scripts README.md RELEASE_NOTES.md CITATION.cff LICENSE LICENSE-MIT \
             -x "*__pycache__*" "*.pyc" "*.DS_Store" "*.lock" "*.log"
-          ls -l "$OUT"
-          mv "$OUT" "release/${ZIP}"
-          (cd release && sha256sum "${ZIP}" > SHA256SUMS.txt)
+          (cd release && sha256sum "${ZIP_NAME}" > SHA256SUMS.txt)
 
       - name: Create GitHub release
         if: github.event_name == 'schedule'
@@ -89,7 +86,7 @@ jobs:
           SBX_TOKEN: ${{ secrets.ZENODO_SANDBOX_TOKEN }}
           SBX_ID: ${{ vars.ZENODO_SANDBOX_DEPOSITION_ID }}
           TAG: ${{ steps.meta.outputs.tag }}
-          ZIP: ${{ steps.meta.outputs.zip }}
+          ZIP_NAME: ${{ steps.meta.outputs.zip }}
         run: |
           set -euo pipefail
 
@@ -140,7 +137,7 @@ jobs:
             api -X DELETE "$FURL" >/dev/null
           done
 
-          api --upload-file "release/${ZIP}" "${BUCKET}/${ZIP}" >/dev/null
+          api --upload-file "release/${ZIP_NAME}" "${BUCKET}/${ZIP_NAME}" >/dev/null
 
           TODAY=$(date -u +%Y-%m-%d)
           echo "$DRAFT" | jq --arg v "${TAG#v}" --arg d "$TODAY" \
