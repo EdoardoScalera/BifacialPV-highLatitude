@@ -13,34 +13,34 @@
                  },
     "weather":  {
                     "ts_local":  "",
-                    "GHI":  13.9,
-                    "RHI":  -6.2,
-                    "AirTemp":  3,
-                    "WindSpeed":  5,
-                    "WindDirection":  170,
+                    "GHI":  8.5,
+                    "RHI":  -6.7,
+                    "AirTemp":  2.9,
+                    "WindSpeed":  4.9,
+                    "WindDirection":  169,
                     "SnowDepth":  -1,
-                    "source_ts_local":  "2027-01-02 10:41:00"
+                    "source_ts_local":  "2027-01-02 10:56:00"
                 },
-    "ts_local":  "2027-01-02 12:44:55",
+    "ts_local":  "2027-01-02 12:59:58",
     "sensors":  {
-                    "ts_local":  "2027-01-02 12:44:55",
-                    "TC4":  4.77,
-                    "TC1":  4.49,
-                    "Ge_front":  8.02,
-                    "TC3":  4.52,
-                    "TC2":  4.52,
-                    "Ge_back":  1.23
+                    "ts_local":  "2027-01-02 12:59:58",
+                    "TC4":  4.79,
+                    "TC1":  4.5,
+                    "Ge_front":  10.08,
+                    "TC3":  4.55,
+                    "TC2":  4.54,
+                    "Ge_back":  1.5
                 },
     "pv":  {
-               "pv1_power_w":  19.05,
-               "battery_voltage_V":  47.2,
-               "pv_power_total_w":  38.04,
-               "pv2_power_w":  18.99,
-               "source_ts_local":  "2027/01/02 10:43"
+               "pv1_power_w":  19.5,
+               "battery_voltage_V":  47.3,
+               "pv_power_total_w":  32.8,
+               "pv2_power_w":  13.3,
+               "source_ts_local":  "2027/01/02 10:58"
            },
     "load":  {
                  "load_active_total_w":  0,
                  "ts_local":  "2026-12-01 16:14:57"
              },
-    "last_push_ts":  "2027-01-02 12:45:00"
+    "last_push_ts":  "2027-01-02 13:00:00"
 }
